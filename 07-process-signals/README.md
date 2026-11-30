@@ -1,40 +1,50 @@
-# 15 — Process Signals
+# 07 - Process Signals
 
-## Problem Statement
+I ran this module on Ubuntu 24.04 with throwaway processes under /tmp.
+The main things I learned: killing a parent does not kill its children,
+a trap only helps if the process can run it, and a state read right
+after `kill` can be stale.
 
-Linux processes rely on parent-child contracts enforced by the kernel. When those contracts break — a parent that never calls wait(), a container without a real PID 1, a daemon that ignores SIGTERM — the failure is silent and accumulative. Zombie processes drain PIDs until fork() fails system-wide. Processes that ignore SIGTERM force SIGKILL, skipping cleanup and leaving corrupt state on disk.
+## What I covered
 
-## What This Module Covers
+- Process states. `/proc/<pid>/status` showed `S` for my shell and for
+  systemd, and `ps` listed itself as `R+`. A zombie showed as `Z`, and
+  it went away when its parent exited. I never sent a signal to one.
+- Orphans. A child whose parent died was adopted by a systemd owned by
+  my user (1768, 14050, 1669, 1666), not by PID 1. The `prctl` man page
+  describes subreapers. I didn't read the attribute itself.
+- Signals. SIGSTOP showed `T` and SIGCONT brought `S` back. Ctrl+C gave
+  exit 130 and cancelled the rest of the line. `man 7 signal` says
+  SIGKILL and SIGSTOP can't be caught or ignored. `nohup` set one bit in
+  `SigIgn:`. I didn't close a terminal to test it.
+- Traps. A trap that only echoes lets the script carry on. With a
+  foreground `sleep 20` the trap ran at 20 seconds, and with the sleep
+  in the background and `wait` it ran at 2.
+- A lock file. After SIGTERM the EXIT trap removed it. After SIGKILL it
+  stayed, and the next run refused.
+- Limits. `pid_max` was 4194304, `ulimit -u` was 11511 and my terminal
+  tab's cgroup `pids.max` was 3453. I never hit any of them.
+- Three break and fix pairs: a parent that never waits, a process that
+  ignores TERM, and a killed parent that orphans its child.
 
- Zombie process creation, accumulation, and diagnosis
- Signal handling in shell scripts — trap, cleanup, exit codes
- ulimit hardening against fork bombs and file descriptor exhaustion
- Docker PID 1 reaping problem — detection and fix
+## What's in this folder
 
-## Threat Model
+- `test-log.md`: what I ran and what it printed.
+- `break/`: `01-parent-never-waits.sh`, `02-term-ignored.sh` and
+  `03-parent-killed-child-orphaned.sh`.
+- `fix/`: one repair for each break, with the same numbers.
+- `postmortem/`: a write-up for each of the three.
+- `drills/`: questions with answers.
 
-**In scope:**
- Accidental zombie accumulation from poorly written daemons
- Fork bomb denial of service by unprivileged users
- Data corruption from SIGKILL on processes doing IO
- Container instability from missing init process
+## Not finished
 
-**Out of scope:**
- Kernel-level signal exploits requiring CAP_SYS_PTRACE
- cgroups-based resource limiting (see future work)
-
-## Setup
-
-```bash
-# Run break scenario
-./break/01-zombie-factory.sh
-
-# In second terminal — inspect zombies
-ps -eo pid,ppid,state,cmd | awk '$3 ~ /Z/'
-
-# Run cleanup diagnosis
-./fix/01-zombie-cleanup.sh
-
-# Apply ulimit hardening (requires root)
-sudo ./harden/01-ulimit-hardening.sh
-```
+- I only ran this on Ubuntu. Rocky has no `pre-07` snapshot yet, so none
+  of the three pairs has run there.
+- I only checked SIGHUP as a setting, and I didn't test SIGTERM on a
+  stopped process.
+- I didn't test half-written data after a forced kill.
+- I don't know whether TERM or the 60-second cap ended the old orphan,
+  or who reaped the zombies.
+- I didn't check `/etc/security/limits.d` for the old `ulimit -u 50`
+  edit.
+- The timed incident drill is not done yet.
