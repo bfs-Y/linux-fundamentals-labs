@@ -38,8 +38,8 @@ after `kill` can be stale.
 
 ## Not finished
 
-- I only ran this on Ubuntu. Rocky has no `pre-07` snapshot yet, so none
-  of the three pairs has run there.
+- I ran the three pairs on Ubuntu and on Rocky. The output matched, apart
+  from the PIDs. I did not run Rocky for the earlier experiments (07-A to 07-H).
 - I only checked SIGHUP as a setting, and I didn't test SIGTERM on a
   stopped process.
 - I didn't test half-written data after a forced kill.
