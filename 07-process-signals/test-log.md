@@ -63,6 +63,21 @@
 - fix/03 saw the old orphan alive with PPid 1669, then started a parent with a TERM trap and sent it TERM. Parent 11206 and child 11208 were both gone. "RESULT: the trapped parent and its child are both gone, lab removed". /tmp/orphanlab was gone and no sleep was left.
 - Not tested: whether the old orphan ended from the fix's TERM or its 60-second cap, whether the trap fired, whether 1669 set the subreaper attribute, Rocky.
 
+## 07-L pair 01 on Rocky (Rocky, 2026-11-30)
+- break/01 printed five Z+ rows, 5608 to 5612, all with PPID 5606, and "RESULT: 5 zombies, all children of 5606".
+- fix/01 listed the same five, and the After block printed only the header. "RESULT: 5 zombies before, none after, the parent is gone, lab removed". /tmp/zombielab was gone and pgrep found no python3. Apart from the PIDs the output matched Ubuntu.
+- Not tested: who reaped the zombies, whether TERM or the 60-second cap ended the parent. I did not read the parent's PPID on Rocky.
+
+## 07-M pair 02 on Rocky (Rocky, 2026-11-30)
+- break/02 showed State S and SigIgn 0000000001005007, the same value as Ubuntu. After the TERM it was still alive. "RESULT: TERM was sent and the process is still alive, so TERM is ignored".
+- fix/02 showed the same SigIgn, then KILL. "RESULT: alive after TERM, gone after KILL, lab removed". pgrep found no python3.
+- Not tested: INT, SigCgt, a process in D state.
+
+## 07-N pair 03 on Rocky (Rocky, 2026-11-30)
+- break/03: the child, a sleep 60, was State S with PPid 5792 before the kill. After SIGKILL on the parent it was State S with PPid 2845, not 1. "RESULT: the child is alive and now belongs to PID 2845, so it was orphaned, not killed".
+- fix/03 saw the old orphan (5794) alive with PPid 2845, started a parent (5818) with a child (5820), sent TERM, and both were gone. "RESULT: the trapped parent and its child are both gone, lab removed". No sleep was left.
+- /proc/2845/status showed systemd, PPid 1, Uid 1000, the same kind of adopter as on Ubuntu. Not tested: whether the old orphan ended from the fix's TERM or its 60-second cap, whether the trap fired.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
