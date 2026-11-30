@@ -1,149 +1,68 @@
-# Test Log — 15 Process Signals
+## 07-A baseline and /proc (Ubuntu)
+- ps -eo pid,ppid,stat,comm | awk 'NR==1 || $3 ~ /Z/' printed only the header, so there were no zombies. That is my baseline. An empty result alone could not tell me whether the filter worked.
+- /proc has numbered folders. My shell was PID 2876: Name bash, State S (sleeping), PPid 2869. /proc/1 was systemd, State S, PPid 0.
+- ps listed itself: PID 11645, PPID 2876 (my shell), STAT R+. About 223 numbered folders in /proc at that moment.
+- The grep for ps and bash also matched psimon and kerneloops. psimon had PPID 2. I don't know what PID 2 is on this VM.
+- Not tested: Rocky.
 
-This log tracks what was tested, what worked, what broke,
-and what was learned across all sessions for this module.
+## 07-B first zombie and its parent exiting (Ubuntu)
+- A python3 parent (12300) forked one child and slept 20 seconds. The filter showed one row: 12302, PPID 12300, STAT Z, python3. That was my first real zombie.
+- After the parent exited (bash printed "Done"), the filter printed only the header. I never sent a signal to 12302.
+- Not tested: who removed the zombie. I did not check. Not tested: sending a signal to a zombie.
 
----
+## 07-C orphan and the user-owned systemd (Ubuntu)
+- A parent (12430) forked a child that slept 15 seconds and exited at once. The child, 12432, was state S with PPID 1768, not 1.
+- /proc/1768/status showed Name systemd, PPid 1, Uid 1000 in all four columns. grep -i reaper on /proc/1768/status and /proc/1/status found nothing (exit 1).
+- man 2 prctl lists PR_SET_CHILD_SUBREAPER (since Linux 3.4) and says an orphan goes to the nearest still living ancestor subreaper. Later orphans went to 14050 and 1669, also systemd with Uid 1000.
+- Not tested: whether 1768 set the subreaper attribute. I don't know why the PID differs between sessions.
 
-## Zombie processes
+## 07-D SIGSTOP, SIGCONT, SIGINT and TERM (Ubuntu)
+- A sleep 120 child of my shell: State S. A first run hit "No such process" probably because it had already ended. Rerun with a guard (comm sleep, PPID equal to $$): after kill -STOP, ps showed STAT T and bash printed "Stopped". After kill -CONT, State was S.
+- The grep right after kill -STOP printed State R (running), and ps a moment later printed T. kill returns when the signal is sent, not when the process has acted on it. I did not measure the delay.
+- kill -TERM on a sleep: bash printed "Terminated", and ps found nothing a second later.
+- Ctrl+C on a foreground sleep 120: exit code 130. The echo after the semicolon on the same line did not run. The next line I typed did. I don't know the mechanism.
+- man 7 signal line 287: SIGKILL and SIGSTOP cannot be caught, blocked, or ignored.
+- Not tested: SIGTERM on a stopped process, SIGHUP from a real terminal close.
 
-Built a zombie deliberately using Python fork(). Confirmed it shows
-up in ps with Z state and holds a PID but uses zero memory. Verified
-the parent was sleeping and not calling wait() — exactly the broken
-behavior that causes zombie accumulation in production.
+## 07-E nohup and SigIgn (Ubuntu)
+- A plain sleep showed SigIgn 0000000000000000. nohup sleep showed 0000000000000001.
+- That is a setting, not an event. I never closed a terminal, so I did not test whether it survives.
 
-Tried kill -9 on the zombie. Nothing happened. You cannot kill what
-is already dead. Only the parent calling wait() cleans it up.
+## 07-F trap, foreground against wait (Ubuntu)
+- bash -c with a TERM trap that only echoed, sleep 30 in the background, then wait: after TERM the output showed "got TERM" and then "Exit 143". With an echo after wait, it printed "after wait, still running" and bash reported "Done".
+- A foreground sleep 20 with a TERM trap: the trap fired at 20, after the sleep ended. With the sleep in the background and wait, a trap that killed the child and exited fired at 2.
+- Not tested: a trap inside a script file with a different foreground command, Rocky.
 
-The cleanup script correctly identifies zombie parents and points to
-strace as confirmation. The strace step needs sudo — worth noting for
-environments with restricted privilege.
+## 07-G lock file after TERM and after KILL (Ubuntu)
+- A throwaway script wrote /tmp/demo.lock, then slept, with an EXIT trap that removed the lock. After SIGTERM the lock was gone. After SIGKILL it stayed: 6 bytes, holding PID 15301, which no longer existed. A second run printed "refusing: /tmp/demo.lock exists".
+- I re-checked the PID with ps -p, then removed the lock by hand.
+- Killing the script with SIGKILL while it ran a one-second sleep: the sleep was gone a second later. The test was too short to tell whether it was killed or had ended. I don't know which.
+- A bash -c parent with a sleep 60 child, parent killed with SIGKILL: the child survived with PPID 14050, a systemd with Uid 1000. With a TERM trap that killed the child, waited and exited 0, parent and child were both gone and bash printed "Done". With no trap, SIGTERM left the child alive, and bash printed "Terminated".
+- Not tested: half-written data after a forced kill.
 
----
+## 07-H the three limits (Ubuntu)
+- pid_max was 4194304, with about 223 processes. ulimit -u was 11511, soft and hard.
+- My terminal tab's cgroup (path from /proc/$$/cgroup) had pids.max 3453 and pids.current 2. /sys/fs/cgroup/user.slice/pids.max was max.
+- I never hit any of them. I did not test whether threads count, or Rocky. I don't know why the numbers differ.
 
-## Signal handling and trap
+## 07-I pair 01 parent never waits (Ubuntu, 2026-11-28)
+- break/01 started a python3 parent that forked five children and never waited. It printed five Z+ rows, 13010 to 13014, all with PPID 13008, and "RESULT: 5 zombies, all children of 13008". parent.pid held 13008.
+- fix/01 listed the same five under 13008, sent TERM to the parent, and the After block printed only the header. "RESULT: 5 zombies before, none after, the parent is gone, lab removed". /tmp/zombielab was gone and pgrep found no python3.
+- An earlier run showed the parent's PPID as 1666, a systemd with Uid 1000, after the break script had exited.
+- Not tested: who reaped the zombies, whether TERM or the 60-second cap ended the parent, a signal sent to a zombie, Rocky.
 
-Built a backup script from scratch that handles SIGTERM, SIGINT and
-EXIT. First attempt had a double-fire bug — EXIT triggered cleanup,
-which called exit 1, which triggered EXIT again. Fixed by resetting
-the trap as the first line inside the cleanup function.
+## 07-J pair 02 TERM ignored (Ubuntu, 2026-11-28)
+- break/02 started a python3 that ignores TERM and HUP. Before: State S, SigIgn 0000000001005007. After the TERM it was still alive, State S. "RESULT: TERM was sent and the process is still alive, so TERM is ignored".
+- The mask has the INT bit set, so the old header line "INT still works" was wrong and I changed it. I never sent INT to this process.
+- fix/02 showed the same SigIgn, sent TERM, the process was still alive, then KILL. "RESULT: alive after TERM, gone after KILL, lab removed". /tmp/termlab was gone and pgrep found no python3.
+- Not tested: INT, why INT is ignored, SigCgt, a process in D state, Rocky.
 
-Tested three scenarios:
-- Killed mid-run — cleanup fired, temp file deleted, exit 1
-- Normal completion — no cleanup message, exit 0
-- SIGKILL — trap never fired, file left on disk
+## 07-K pair 03 orphaned child (Ubuntu, 2026-11-27)
+- break/03 killed a bash parent (11174) with SIGKILL. The child, a sleep 60, was State S with PPid 11174 before and PPid 1669 after. "RESULT: the child is alive and now belongs to PID 1669, so it was orphaned, not killed".
+- /proc/1669/status showed systemd, PPid 1, Uid 1000.
+- fix/03 saw the old orphan alive with PPid 1669, then started a parent with a TERM trap and sent it TERM. Parent 11206 and child 11208 were both gone. "RESULT: the trapped parent and its child are both gone, lab removed". /tmp/orphanlab was gone and no sleep was left.
+- Not tested: whether the old orphan ended from the fix's TERM or its 60-second cap, whether the trap fired, whether 1669 set the subreaper attribute, Rocky.
 
-The SIGKILL test is the important one. No trap in the world stops
-SIGKILL. That is why it is last resort only.
-
----
-
-## ulimit and fork bombs
-
-Set ulimit -u 50 on both terminals before running the fork bomb.
-The bomb hit the limit immediately and died. System survived.
-Without that limit it would have exhausted all PIDs and locked
-the machine — including SSH access.
-
-Applied permanent limits via /etc/security/limits.conf and PAM.
-Changes require logout/login to activate. Verified the PAM line
-was correctly added to /etc/pam.d/common-session.
-
----
-
-## SIGHUP and nginx reload
-
-Changed worker_connections in nginx.conf from 768 to 1024.
-Sent SIGHUP to the master process using kill -1 $(cat /run/nginx.pid).
-Master PID stayed the same. Workers got new PIDs. Config applied.
-Zero downtime. Zero dropped connections.
-
-This is the difference between a rolling reload and a hard restart.
-In production with live traffic, this distinction matters enormously.
-
----
-
-## nohup, tmux and job control
-
-Tested all three methods of surviving terminal death:
-
-nohup protects a process before it starts. Output goes to nohup.out.
-Process TTY changes from pts/0 to ? after terminal closes.
-No way to reattach — you are flying blind.
-
-tmux gives you a persistent session you can walk in and out of.
-Detach with Ctrl+b d. Reattach with tmux attach -t NAME.
-Work keeps running exactly as you left it. Full visibility.
-
-disown is emergency rescue. Process already running, SSH about to drop.
-Remove it from the shell job table and it survives terminal death.
-Like nohup — no reattach, but the process lives.
-
-Job control tested hands-on — fg, bg, jobs, Ctrl+z, disown.
-Ctrl+z sends SIGTSTP and freezes the process. bg sends SIGCONT
-to resume it in the background. The difference between SIGSTOP
-and SIGTSTP — SIGTSTP can be caught, SIGSTOP cannot.
-
----
-
-## Process masquerading attack
-
-Planted /bin/sleep disguised as sshd in /tmp/.hidden/ and ran it.
-The attack worked immediately — /tmp has no noexec by default.
-Any unprivileged user can drop and execute a binary there.
-
-Three things gave it away during investigation:
-Wrong path — real sshd lives in /usr/sbin not /tmp.
-Wrong user — real sshd runs as root, this ran as training.
-Wrong parent — real sshd is spawned by systemd, this came from bash.
-
-The detect script flags processes running from /tmp and catches
-sshd running as a non-root user. The hardening script locks /tmp
-with noexec, nosuid and nodev. Once remounted, the attack fails
-at launch — the binary simply cannot execute from /tmp.
-
-## Reverse shell simulation and incident response
-
-Simulated a reverse shell using bash -i redirected to /dev/null.
-Practiced the full incident response cycle before killing the process.
-
-The process showed up in ps with T state after SIGTERM — already stopped
-so the signal had no effect. Required SIGKILL to finish it.
-
-Key findings during investigation:
-- lsof showed stdout and stderr going to /dev/null — not a real terminal
-- ss showed no network connections — safe simulation only
-- pstree confirmed spawned from bash, not a system service
-- Found suspicious file legitimate_job in /etc/cron.d/ — empty but suspicious
-
-Lesson: always observe and check persistence before killing.
-Killing first destroys evidence and alerts the attacker.
-Killing a T state process requires SIGKILL not SIGTERM.
-
-## systemd and signals, strace and lsof
-
-Wrote a real systemd unit file for a Python web app.
-Tested automatic restart with Restart=on-failure — killed
-the process with SIGKILL and watched systemd bring it back
-with a new PID in under 5 seconds.
-
-Built a systemd timer to restart the service nightly at 2am.
-Learned that Persistent=true prevents missed runs during
-maintenance windows.
-
-Read the nginx unit file and understood the three signal
-escalation levels — SIGQUIT first, then SIGTERM, then SIGKILL
-with KillMode=mixed sending SIGKILL to the entire process group.
-
-Learned Type=forking exists because systemd needs to know
-the original process will exit after forking — without it
-systemd thinks the service crashed and restarts in a loop.
-
-strace attached to a live Python server. Watched poll()
-repeating every 500ms while idle — healthy waiting behavior.
-Sent a curl request and watched accept4() fire — the full
-HTTP connection lifecycle visible in system calls.
-
-Combined strace and lsof — strace shows which fd is slow,
-lsof identifies what that fd actually is. Together they
-pinpoint bottlenecks that never appear in application logs.
+## Not re-tested from the old log
+- The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
+- /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
