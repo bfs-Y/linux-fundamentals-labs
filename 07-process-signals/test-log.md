@@ -78,6 +78,12 @@
 - fix/03 saw the old orphan (5794) alive with PPid 2845, started a parent (5818) with a child (5820), sent TERM, and both were gone. "RESULT: the trapped parent and its child are both gone, lab removed". No sleep was left.
 - /proc/2845/status showed systemd, PPid 1, Uid 1000, the same kind of adopter as on Ubuntu. Not tested: whether the old orphan ended from the fix's TERM or its 60-second cap, whether the trap fired.
 
+## 07-O timed incident drill (Ubuntu, 2026-12-01)
+- break/04 started a python3 parent that forks 20 children, one every 2 seconds, and printed only "Zombies are growing." First run: the Z filter showed 20 rows, all with PPID 23601. ps -p 23601 showed python3, State S, PPID 1666, and parent.pid held 23601. I never sent a signal. By the next check the parent was gone and so were the zombies, so the 300-second cap ended it. That run does not count as a fix.
+- Rerun: 20 Z rows, all with PPID 23700. ps -p 23700 showed python3, State S, PPID 1666, and parent.pid held 23700. I sent kill -TERM 23700, waited one second, and the Z filter printed nothing. pgrep showed only PID 1035, unattended-upgrade-shutdown, a system service. I removed parent.pid with rm -v and the folder with rmdir, and ls said it was gone.
+- I did not say which signal I would send or what I expected before I sent it.
+- Not tested: who reaped the zombies, Rocky. Time: not measured, I did not use the stopwatch.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
