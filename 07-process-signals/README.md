@@ -31,9 +31,9 @@ after `kill` can be stale.
 
 - `test-log.md`: what I ran and what it printed.
 - `break/`: `01-parent-never-waits.sh`, `02-term-ignored.sh` and
-  `03-parent-killed-child-orphaned.sh`.
+  `03-parent-killed-child-orphaned.sh`, plus `04-incident-drill.sh`, a timed drill with no fix partner. I clean its folder by hand.
 - `fix/`: one repair for each break, with the same numbers.
-- `postmortem/`: a write-up for each of the three.
+- `postmortem/`: a write-up for each pair, and one for the incident drill.
 - `drills/`: questions with answers.
 
 ## Not finished
@@ -47,4 +47,4 @@ after `kill` can be stale.
   or who reaped the zombies.
 - I didn't check `/etc/security/limits.d` for the old `ulimit -u 50`
   edit.
-- The timed incident drill is not done yet.
+- I ran the timed incident drill on Ubuntu only, and I did not use the stopwatch. The first run ended by its 300-second cap, and the rerun passed with TERM.
