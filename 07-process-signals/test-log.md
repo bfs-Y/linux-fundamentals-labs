@@ -84,6 +84,13 @@
 - I did not say which signal I would send or what I expected before I sent it.
 - Not tested: who reaped the zombies, Rocky. Time: not measured, I did not use the stopwatch.
 
+## 07-P timed incident drill, stopwatch run (Ubuntu, 2026-12-02)
+- Phone stopwatch: 04:42.35. I started it just before running break/04-incident-drill.sh and stopped it after the final checks. I did not time the phases separately, so I can't say where the time went.
+- From my write-up, not from a kept paste: 13 zombies at my first check, all with PPID 3192, parent.pid held 3192, I sent kill -TERM 3192, and the Z filter printed nothing a second later. I don't have the terminal output for that part.
+- From the pasted output: pgrep -a -f python3 showed only PID 1054, unattended-upgrade-shutdown, a system service. rm -v removed parent.pid, rmdir ran without an error, ls said /tmp/incidentlab was gone, and the Z filter printed nothing.
+- I did not say which signal I would send before I sent it.
+- Not tested: who reaped the zombies, Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
