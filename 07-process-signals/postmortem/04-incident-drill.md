@@ -13,3 +13,5 @@ Time: not measured. I did not use the stopwatch, so the drill was not timed.
 I did not say which signal I would send or predict the result before I sent it. I checked the PID before the signal and waited a second before the check.
 
 Not tested: who reaped the zombies, Rocky, a stopwatch time, and a drill with thousands of zombies.
+
+Third run, 2026-12-02, with the phone stopwatch: 04:42.35, from just before I started the script to after the final checks. I did not time the phases separately, so I can't say where the time went. From my write-up, not from a kept paste: 13 zombies at my first check, all with PPID 3192, and parent.pid held 3192. I said TERM and what I expected before I sent it, then waited one second, and the Z filter printed nothing. The pasted output shows pgrep listing only PID 1054, the unattended-upgrades service, then parent.pid removed, /tmp/incidentlab gone and no Z rows. I did not observe who reaped the zombies.
