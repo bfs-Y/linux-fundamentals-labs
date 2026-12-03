@@ -175,3 +175,31 @@
 - Still open: Rocky's `df` and `du` gap of 0.8G, why
   `systemd-resolved` crashed on Nov 4, and a real timed Day 8. `dm-1`
   is `rl-swap` (`ls -l /dev/mapper`).
+
+## 2026-12-03 - Module 07
+
+- A zombie has already exited, so I stopped its parent, not the zombie.
+  Five `Z` rows under one PPID went away when the parent was TERMed. I
+  never signalled a zombie, and I did not observe who reaped them.
+- Killing a parent does not kill its children. After SIGKILL the child
+  went to a systemd owned by my user (1768, 14050 and 1669 on Ubuntu,
+  2845 on Rocky), not PID 1. The `prctl` man page describes subreapers,
+  but I never read the attribute.
+- A trap runs when the shell gets back to it. With a foreground `sleep
+  20` it fired at 20 seconds, and with the sleep in the background and
+  `wait` it fired at 2. A trap with no `exit` lets the script carry on.
+- `SigIgn:` shows what a process ignores. TERM did nothing and KILL
+  worked. The mask also had the INT bit set, which contradicted the
+  header I had written, so I changed it.
+- A state read right after `kill` can be stale. The first `grep` after
+  `kill -STOP` printed `R` and `ps` a moment later printed `T`.
+- A PID file proves nothing alone. After SIGKILL the lock named a dead
+  PID, so I checked with `ps -p` before removing it. A `grep -c` that
+  prints 0 can be a bad pattern. My capital F did that.
+- Ubuntu and Rocky matched on all three pairs, and only the PIDs
+  differed. The timed drill ran on Ubuntu only. The first run ended by
+  its cap, the stopwatch run took 04:42.35, and the zombie count in it
+  is from my write-up, not a kept paste.
+- Still open: SIGHUP from a real terminal close, SIGTERM on a stopped
+  process, half-written data after a forced kill, `limits.d` for the old
+  `ulimit -u 50`, and the drill on Rocky.
