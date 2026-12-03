@@ -91,6 +91,13 @@
 - I said TERM and what I expected before I sent it.
 - Not tested: who reaped the zombies, Rocky.
 
+## 07-Q limits.d check for the old ulimit -u 50 (Ubuntu)
+- /etc/security/limits.d/ held 10-gamemode.conf (@gamemode - nice -10) and 25-pw-rlimits.conf (PipeWire: rtprio 95, nice -19, memlock 4194304 for @pipewire). Neither mentions nproc.
+- grep -rn -i nproc on limits.conf and limits.d matched only commented example lines in limits.conf (42, 60 to 63). So there is no active nproc line in those files, which fits ulimit -u being 11511 in my shell.
+- /etc/pam.d/common-session has no pam_limits line. pam_limits.so is in 14 other PAM files, including sshd, login, su, sudo and cron, so limits files are applied at login.
+- I don't know whether I reverted the old ulimit -u 50 edit or lost it with a snapshot revert. The files can't tell me.
+- Not tested: Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
