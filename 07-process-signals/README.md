@@ -40,9 +40,9 @@ after `kill` can be stale.
 
 - I ran the three pairs on Ubuntu and on Rocky. The output matched, apart
   from the PIDs. I did not run Rocky for the earlier experiments (07-A to 07-H).
-- I only checked SIGHUP as a setting, and I didn't test SIGTERM on a
-  stopped process.
-- I didn't test half-written data after a forced kill.
+- I only checked SIGHUP as a setting, and I did not close a terminal to
+  test it. SIGTERM on a stopped process and half-written data after TERM
+  and KILL are in the test-log (07-R and 07-S).
 - I don't know whether TERM or the 60-second cap ended the old orphan,
   or who reaped the zombies.
 - I didn't check `/etc/security/limits.d` for the old `ulimit -u 50`
