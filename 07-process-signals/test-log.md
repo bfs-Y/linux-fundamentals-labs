@@ -104,6 +104,14 @@
 - I think the TERM stayed pending until CONT, but the output shows the state and the Terminated message, not the signal queue. I did not read ShdPnd. The Terminated line printed before "after CONT:", and I don't know the exact moment it died.
 - Not tested: a process that traps TERM, KILL on a stopped process, Rocky.
 
+## 07-S half-written data after TERM and after KILL (Ubuntu)
+- A throwaway script under /tmp wrote "header", then ten rows one second apart, then "END". It had a TERM trap that removed the file and exited 1, and the sleep ran in the background under wait. I signalled it about 4 seconds in, guarded on comm bash and PPID.
+- TERM: bash reported "Exit 1", ps showed no row, and /tmp/halflab was empty (total 0), so the trap removed out.dat. The folder stayed until my cleanup removed it.
+- KILL: bash reported "Killed", and out.dat stayed, 37 bytes, holding header and row 1 to row 5, with no END line. No trap could run.
+- So a reader of that file could not tell "finished" from "killed" unless it checks for END. I did not test a real reader.
+- No sleep was left afterwards (pgrep exit 1). I don't know whether the last sleep died with the script or ended on its own.
+- Not tested: a trap while a foreground command runs, Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
