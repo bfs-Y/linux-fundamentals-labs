@@ -98,6 +98,12 @@
 - I don't know whether I reverted the old ulimit -u 50 edit or lost it with a snapshot revert. The files can't tell me.
 - Not tested: Rocky.
 
+## 07-R SIGTERM on a stopped process (Ubuntu)
+- A sleep 120, child of my shell, guarded on comm and PPID. After kill -STOP it read State T (stopped). After kill -TERM and a one-second wait it still read State T.
+- After kill -CONT the /proc entry was gone, bash printed "Terminated", and pgrep found no sleep. So the old note that a stopped process needs KILL was wrong for this one: it ended after CONT with no KILL.
+- I think the TERM stayed pending until CONT, but the output shows the state and the Terminated message, not the signal queue. I did not read ShdPnd. The Terminated line printed before "after CONT:", and I don't know the exact moment it died.
+- Not tested: a process that traps TERM, KILL on a stopped process, Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
