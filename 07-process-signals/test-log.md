@@ -112,6 +112,13 @@
 - No sleep was left afterwards (pgrep exit 1). I don't know whether the last sleep died with the script or ended on its own.
 - Not tested: a trap while a foreground command runs, Rocky.
 
+## 07-T timed incident drill on Rocky (Rocky 10.3, 2026-12-05)
+- /etc/os-release said Rocky Linux 10.3, hostname rockylab. break/04 printed "Zombies are growing." The Z filter showed 9 rows, 26572 to 26580, all with PPID 26570. ps -p 26570 showed python3, State S, PPID 2850, 34 seconds elapsed, and parent.pid held 26570. I did not read what 2850 is.
+- I ran sudo kill -TERM 26570. My pasted write-up showed the PID as 2657026570, which was paste damage. Bash history (line 995) shows sudo kill -TERM 26570, and the sudo journal at 02:06:06 shows COMMAND=/bin/kill -TERM 26570. I don't know why I used sudo, since the process was mine.
+- Afterwards ps -p 26570 printed only the header and the Z filter printed nothing. The parent had 34 seconds elapsed at my check, so I think the TERM ended it and not the 300-second cap. That is arithmetic from etime, not an observation.
+- Cleanup: rm -v removed parent.pid, rmdir ran without an error, and the folder was verified gone. Stopwatch: 03:52.33 on my phone.
+- Not tested: who reaped the zombies, whether I stated my signal before I sent it, a larger count.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
