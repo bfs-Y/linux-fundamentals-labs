@@ -47,4 +47,4 @@ after `kill` can be stale.
   or who reaped the zombies.
 - I didn't check `/etc/security/limits.d` for the old `ulimit -u 50`
   edit.
-- I ran the timed incident drill on Ubuntu only. The first run ended by its 300-second cap, and the rerun passed with TERM. A later stopwatch run took 04:42.35 by my phone, with no per-phase timing.
+- I ran the timed incident drill on Ubuntu and on Rocky. On Ubuntu the first run ended by its 300-second cap and the rerun passed with TERM. The stopwatch runs took 04:42.35 on Ubuntu and 03:52.33 on Rocky by my phone, with no per-phase timing.
