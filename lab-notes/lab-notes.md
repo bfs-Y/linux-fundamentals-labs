@@ -200,7 +200,8 @@
   differed. The timed drill ran on Ubuntu only. The first run ended by
   its cap, the stopwatch run took 04:42.35, and the zombie count in it
   is from my write-up, not a kept paste.
-- Still open: SIGHUP from a real terminal close and the drill on Rocky.
-  SIGTERM on a stopped process and half-written data are in the test-log
-  now. `limits.d` has no nproc line, and I do not know if I reverted the
-  old `ulimit -u 50` edit.
+- Still open: SIGHUP from a real terminal close. The drill ran on Rocky
+  too (03:52.33 by my phone, TERM confirmed by history and the sudo
+  journal). SIGTERM on a stopped process and half-written data are in the
+  test-log now. `limits.d` has no nproc line, and I do not know if I
+  reverted the old `ulimit -u 50` edit.
