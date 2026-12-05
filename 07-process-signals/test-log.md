@@ -117,7 +117,7 @@
 - I ran sudo kill -TERM 26570. My pasted write-up showed the PID as 2657026570, which was paste damage. Bash history (line 995) shows sudo kill -TERM 26570, and the sudo journal at 02:06:06 shows COMMAND=/bin/kill -TERM 26570. I don't know why I used sudo, since the process was mine.
 - Afterwards ps -p 26570 printed only the header and the Z filter printed nothing. The parent had 34 seconds elapsed at my check, so I think the TERM ended it and not the 300-second cap. That is arithmetic from etime, not an observation.
 - Cleanup: rm -v removed parent.pid, rmdir ran without an error, and the folder was verified gone. Stopwatch: 03:52.33 on my phone.
-- Not tested: who reaped the zombies, whether I stated my signal before I sent it, a larger count.
+- I did not state my signal or what I expected before I sent it. Not tested: who reaped the zombies, a larger count.
 
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
