@@ -119,6 +119,12 @@
 - Cleanup: rm -v removed parent.pid, rmdir ran without an error, and the folder was verified gone. Stopwatch: 03:52.33 on my phone.
 - I did not state my signal or what I expected before I sent it. Not tested: who reaped the zombies, a larger count.
 
+## 07-U SIGHUP sent by kill, plain sleep against nohup (Ubuntu, 2026-12-06)
+- Two sleeps, children of my shell (2792): a plain sleep 600 (18157) and nohup sleep 601 (18158), each guarded on comm and PPID. SigIgn was 0000000000000000 for the plain one and 0000000000000001 for the nohup one.
+- After kill -HUP, bash printed "Hangup" for the plain sleep and ps showed no row. The nohup sleep was still there, State S. A later kill -TERM ended it ("Terminated"), so nohup ignores HUP and not TERM.
+- This was HUP sent by kill, not a real terminal close. I never closed the window: three checks in a row printed the same shell PID, so I did not test the terminal and shell sending HUP to the session.
+- I don't know why my first pair (18102, 18103) showed as alive in one pgrep and was skipped by the guard later. Not tested: a real window close, Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
