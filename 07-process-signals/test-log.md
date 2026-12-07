@@ -125,6 +125,13 @@
 - This was HUP sent by kill, not a real terminal close. I never closed the window: three checks in a row printed the same shell PID, so I did not test the terminal and shell sending HUP to the session.
 - I don't know why my first pair (18102, 18103) showed as alive in one pgrep and was skipped by the guard later. Not tested: a real window close, Rocky.
 
+## 07-V SIGHUP, window close attempt (Ubuntu, 2026-12-07)
+- In shell 2792 I started a plain sleep 900 (19475) and nohup sleep 901 (19476) and wrote their PIDs to /tmp/hup-pids.txt. I then closed a window and opened a new terminal, where my shell was 19490.
+- Both sleeps were still alive, State S, with PPID 2792. ps showed shell 2792 still running as bash on pts/0, state Ss, PPID 2785, and /dev/pts listed 0 and 2. So the shell that owned the sleeps never exited.
+- That means this was not a real terminal close. I don't know which window I closed, or why pts/0 stayed alive.
+- I ended both sleeps with kill -TERM and removed /tmp/hup-pids.txt. pgrep found nothing afterwards.
+- Not tested: a real window close that ends the owning shell, Rocky.
+
 ## Not re-tested from the old log
 - The old log described a fork bomb with ulimit -u 50, edits to /etc/security/limits.conf and PAM, and an nginx reload with SIGHUP. I did not repeat any of them here.
 - /etc/security/limits.conf had no active line. I did not check /etc/security/limits.d.
